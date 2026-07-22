@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <title>官岭村与竹囮村知识图谱 - 独立版</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            gap: 0;
+            flex-direction: row;
+        }
+        
+        @media (min-width: 1024px) {
+            .container {
+                gap: 20px;
+                padding: 20px;
+            }
+            
+            .chart-container {
+                flex: 2;
+                border-radius: 12px;
+                box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            }
+            
+            .sidebar {
+                flex: 1;
+                border-radius: 12px;
+                box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            }
+        }
+        
+        @media (min-width: 768px) and (max-width: 1023px) {
+            .container {
+                gap: 10px;
+                padding: 10px;
+            }
+            
+            .chart-container {
+                flex: 1.5;
+                border-radius: 8px;
+                box-shadow: 0 8px 30px rgba(0,0,0,0.1);
+            }
+            
+            .sidebar {
+                flex: 1;
+                border-radius: 8px;
+                box-shadow: 0 8px 30px rgba(0,0,0,0.1);
+            }
+        }
+        
+        @media (max-width: 767px) {
+            .container {
+                flex-direction: column;
+                padding: 0;
+                gap: 0;
+            }
+            
+            .chart-container {
+                flex: 1;
+                min-height: 45%;
+                border-radius: 0;
+            }
+            
+            .sidebar {
+                flex: 1;
+                min-height: 55%;
+                border-radius: 0;
+                overflow-y: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+        }
+        
+        .chart-container {
+            background: white;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        #chart {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .sidebar {
+            background: white;
+            padding: 15px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        @media (max-width: 767px) {
+            .sidebar {
+                padding: 12px;
+            }
+        }
+        
+        .card {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 12px;
+            margin-bottom: 12px;
+            border-radius: 8px;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .card-title {
+            font-size: 14px;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        
+        @media (max-width: 767px) {
+            .card-title {
+                font-size: 13px;
+            }
+        }
+        
+        .card-content {
+            font-size: 12px;
+            color: #555;
+            line-height: 1.5;
+        }
+        
+        .sub-nodes {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #e0e0e0;
+        }
+        
+        .sub-nodes strong {
+            font-size: 12px;
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+        }
+        
+        .sub-node-item {
+            background: white;
+            padding: 8px;
+            margin-bottom: 6px;
+            border-radius: 4px;
+            border: 1px solid #e0e0e0;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 12px;
+            word-break: break-word;
+        }
+        
+        .sub-node-item:active {
+            background: #667eea;
+            color: white;
+            transform: scale(0.98);
+        }
+        
+        .sub-node-item:hover {
+            background: #667eea;
+            color: white;
+            transform: translateX(3px);
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 30px 15px;
+            color: #999;
+        }
+        
+        .empty-state div {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+        
+        @media (max-width: 767px) {
+            .empty-state {
+                padding: 20px 10px;
+            }
+            
+            .empty-state div {
+                font-size: 28px;
+            }
+        }
+        
+        .legend {
+            font-size: 11px;
+            color: #666;
+            padding: 8px;
+            background: #f0f0f0;
+            border-radius: 4px;
+            margin-bottom: 12px;
+        }
+        
+        .legend-item {
+            display: inline-block;
+            margin-right: 15px;
+            margin-bottom: 4px;
+        }
+        
+        .legend-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 4px;
+            vertical-align: middle;
+        }
+
+        .details {
+            margin-top: 10px;
+            padding: 10px;
+            background: white;
+            border-radius: 4px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .detail-text {
+            font-size: 12px;
+            color: #555;
+            line-height: 1.6;
+            text-align: justify;
+        }
+
+        h2 {
+            margin-bottom: 15px;
+            color: #333;
+            font-size: 16px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        @media (max-width: 767px) {
+            h2 {
+                font-size: 14px;
+            }
+        }
+
+        .sidebar::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .sidebar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        .sidebar::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 10px;
+        }
+
+        .sidebar::-webkit-scrollbar-thumb:hover {
+            background: #764ba2;
+        }
+
+        .back-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-bottom: 12px;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .back-btn:hover {
+            background: #764ba2;
+            transform: translateX(-3px);
+        }
+
+        .back-btn:active {
+            transform: scale(0.98);
+        }
+
+        .back-btn.hidden {
+            display: none;
+        }
+
+        /* =============================== */
+        /* 搜索定位功能模块 - 样式 */
+        /* =============================== */
+        .search-module {
+            margin-bottom: 12px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+
+        #search-input {
+            flex: 1;
+            padding: 8px 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 12px;
+            outline: none;
+            transition: border-color 0.2s ease;
+        }
+
+        #search-input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.1);
+        }
+
+        #search-btn {
+            padding: 8px 14px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        #search-btn:hover {
+            background: #764ba2;
+            transform: scale(1.02);
+        }
+
+        #search-btn:active {
+            transform: scale(0.98);
+        }
+
+        #search-results {
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .search-result-item {
+            padding: 8px;
+            margin-bottom: 4px;
+            background: white;
+            border-radius: 4px;
+            border: 1px solid #e0e0e0;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 12px;
+            word-break: break-word;
+        }
+
+        .search-result-item:hover {
+            background: #667eea;
+            color: white;
+            transform: translateX(3px);
+        }
+
+        .search-result-item:active {
+            background: #764ba2;
+            transform: scale(0.98);
+        }
+
+        .search-result-highlight {
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .search-result-item:hover .search-result-highlight {
+            color: #ffd700;
+        }
+
+        .search-status {
+            font-size: 12px;
+            color: #999;
+            text-align: center;
+            padding: 8px;
+        }
+
+        @media (max-width: 767px) {
+            .search-module {
+                padding: 8px;
+            }
+            
+            .search-box {
+                flex-direction: column;
+            }
+            
+            #search-btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="chart-container">
+            <div id="chart"></div>
+        </div>
+        <div class="sidebar">
+            <div class="legend">
+                <div class="legend-item">
+                    <span class="legend-dot" style="background: #667eea;"></span>
+                    <span>一级节点</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-dot" style="background: #764ba2;"></span>
+                    <span>二级节点</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-dot" style="background: #f97316;"></span>
+                    <span>三级节点</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-dot" style="background: #10b981;"></span>
+                    <span>四级节点</span>
+                </div>
+            </div>
+            <!-- 搜索模块 -->
+            <div class="search-module">
+                <div class="search-box">
+                    <input type="text" id="search-input" placeholder="请输入关键词搜索节点..." />
+                    <button id="search-btn" onclick="searchNode()">搜索</button>
+                </div>
+                <div id="search-results"></div>
+            </div>
+            <button id="back-btn" class="back-btn hidden" onclick="goBack()">← 返回上一级</button>
+            <div id="info-panel">
+                <div class="empty-state">
+                    <div>👆</div>
+                    <p>点击图谱中的节点查看详情</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const knowledgeData = {
+            "官岭村": {
+                description: "坐落于松阳县新兴镇，海拔 620 米，属浙西南典型高山阶梯式古村。2014 年列入第三批中国传统村落。",
+                subNodes: {
+                    "村落概况与宗族源流": {
+                        description: "官岭村的地理位置、建村历史、姓氏结构、陈氏迁居源流及多姓兴替的历史故事。",
+                        details: "官岭村始建于元末明初，距今六百余年；明万历年间形成规模，古官道穿村而过。陈姓占全村 95%以上，先祖原籍福建武夷山。'官岭'村名因历代陈氏有人出仕得名。",
+                        children: {
+                            "地理位置与建制": "海拔 620 米，属浙西南典型高山阶梯式古村。2024 年与下方竹囮村完成合并。",
+                            "建村历史": "始建于元末明初，距今六百余年；明万历年间形成规模。村落选址于山坡坡地，民居以黄土夯筑。",
+                            "姓氏结构": "陈姓占全村 95%以上，另有金、徐、周等少量住户。",
+                            "陈氏迁居源流": "先祖原籍福建武夷山，远祖为南宋太尉陈侯。始迁祖陈胜祖从玉岩下陈迁入官岭开基。",
+                            "多姓兴替典故": "陈、杨、叶三族各建祠堂，后因吉时差异导致杨、叶两族渐衰，陈氏独旺。"
+                        }
+                    },
+                    "陈氏宗祠建筑": {
+                        description: "明代万历年间始建，距今约五至六百年，是松阳仅存 6 座保留完整明代形制的宗祠之一。",
+                        details: "坐落村口水口处，四合院形制、八字青砖门墙。主梁用红豆杉，该树种现已列入保护禁止采伐。大门悬挂'陈氏宗祠'牌匾，享堂主梁题写'太丘遗范'。",
+                        children: {
+                            "始建年代与形制": "始建于明代万历年间，四合院形制、八字青砖门墙，是松阳仅存 6 座保留完整明代形制的宗祠之一。",
+                            "建筑标识": "大门悬挂'陈氏宗祠'牌匾；享堂主梁题写'太丘遗范'；照壁镌刻陈氏'十勉十戒'族规。正中为共同始祖陈红秀（太公画像），两侧为分支先祖画像。",
+                            "历史记载": "官岭村陈氏远祖为曾任御史中丞、葬于丽水碧湖乌石冈石牛的括苍陈永，其次子是松阳龙湾陈氏始祖，该支传十代迁至下川（今下陈），再历十代后，陈胜祖公于明万历年间迁居官岭筑屋定居，村内陈氏宗祠右墙留存1580年碑刻，完整记载陈氏迁入松阳始末，民间相传下陈陈氏耕牛行至官岭驻足不肯离去，成为陈氏择居此地的口述渊源；官岭早有原住民，据石碑记载最早居民为卯峰叶氏第三十八世叶衢，其自古市塘岸迁来，叶氏族人在村中官道沿线生活百余年，叶衢六世孙远二公后自官岭迁往岱头村，明代另有杨氏族人迁入，彼时杨氏聚居地为如今村大会堂旧址，叶氏居于村内腹地，杨、陈两族同期修建祠堂，风水师选定同一上梁时辰并预言当夜有大雨，陈氏提前备好雨具按时完成上梁，杨氏因防雨物资不足错失吉时，后世杨氏人丁断绝、叶氏后裔外迁，仅陈氏一脉留存，当地流传“羊(杨)吃叶，留根筋(陈)”的方言俗语。",
+                            "修缮历程": "1997 年大规模重修；2017 年修缮木梁；2014 年列入传统村落后再行抢险修缮。",
+                            "遗存实物": "留存古碑、清代成套祭祀法器、祭祀兵器、八仙礼器，为县级民俗实物遗存。"
+                        }
+                    },
+                    "陈氏宗族礼制与祭祀": {
+                        description: "包括族规家训、祭祀会首制度、年度祭祀流程和日常宗族功能。",
+                        details: "全村每年遴选 32 名成年男丁组成祭祀会首，分工主持全年祭祖与神庙祭拜。核心家训为'读书志在圣贤、相士道先器识''廉以养德，耻以起懦'。",
+                        children: {
+                            "族规家训": "核心家训'读书志在圣贤、相士道先器识''廉以养德，耻以起懦'。明代先祖订立'十勉十戒'韵诗体族规。",
+                            "祭祀会首制度": "全村每年遴选 32 名成年男丁组成祭祀会首，分工主持全年祭祖与神庙祭拜。",
+                            "年度祭祀流程": "除夕至正月初四每日 6 人值守；正月初八集中祭祖；正月十三至十五元宵节联合大祭。",
+                            "日常宗族功能": "宗祠为婚丧议事、族内调解、节庆集会、文化展览场地。村民家中设'香火堂'供奉三代近祖。"
+                        }
+                    },
+                    "庙宇信仰体系": {
+                        description: "官岭形成完整信仰建筑群，包括永庆堂、关公庙、四相公庙、禹王庙等。",
+                        details: "官岭形成完整信仰建筑群，全部纳入传统村落保护。2014 年后启动修缮；2015 至 2018 年进行'微改造、精提升'。",
+                        children: {
+                            "现存祠庙清单": "永庆堂（村口廊桥神殿）、关公庙（村口）、四相公庙（村中）、禹王庙（村尾溪流处）。",
+                            "庙宇修缮": "2014 年后启动修缮；2015 至 2018 年'微改造、精提升'，维护资金采用'村集体出资+文旅补助+族人自筹'三方模式。",
+                            "庙宇开光仪式": "聘道士主持，神像双眼以红布遮蔽，道士重塑衣饰并'点眼'。核心环节为'恭请龙神、前往池塘取龙水'。"
+                        }
+                    },
+                    "全年核心民俗活动": {
+                        description: "包括正月桃龙舞、春节至元宵联合大祭、地方性农耕祭祀和戏曲活动。",
+                        details: "正月桃龙舞是明代传承的非遗项目，11 节竹扎龙身。春节至元宵期间举办联合大祭。",
+                        children: {
+                            "正月桃龙舞": "11 节竹扎龙身（中间九节+龙头龙尾），本地称'桃龙'，寓避灾祈福。正月初八至十五进行。",
+                            "春节至元宵联合大祭": "32 名会首统一采办十七样祭品，按序逐庙祭拜。",
+                            "地方性农耕祭祀": "春季开茶祭祀土地，秋季香榧采收前祭拜禹王。",
+                            "戏曲活动": "冬季农闲时聘请专业剧团在村内文化礼堂演出。"
+                        }
+                    },
+                    "竹资源利用与手工竹编": {
+                        description: "竹子为生产生活核心原料，传统用于编器物、制簿册、织晒谷筐等。",
+                        details: "传统竹子为生产生活核心原料；现在手工竹编需求大幅下降，毛竹仍用于制作风筝、龙灯骨架。",
+                        children: {
+                            "毛竹资源与用途变迁": "传统：竹子为生产生活核心原料。现在：手工竹编需求大幅下降，村民多采伐毛竹外销。",
+                            "民居与基础设施": "官岭民居分两批集中建造：2009 年一批，2020 至 2021 年另一批。"
+                        }
+                    },
+                    "村落发展、文旅与产业": {
+                        description: "包括古村落保护、古树、文旅项目、特色产业等发展方向。",
+                        details: "完整保护阶梯式连片夯土古民居、陈氏宗祠、四座庙宇。遵循'修旧如故'原则。",
+                        children: {
+                            "古村落保护": "完整保护阶梯式连片夯土古民居、宗祠、庙宇、古粮仓、千年古道。遵循'修旧如故'原则。",
+                            "古树": "村口有百年柳杉、红豆杉、香榧等古树群（松阳五大古树群之一）。",
+                            "文旅项目": "写生摄影基地、民宿与线路、文化 IP 与研学。",
+                            "特色产业": "传统农林、茶叶、集体经济、未来规划。",
+                            "村史民俗整理": "官岭相关故事由民间艺人邱少敏于 2015 年据世代口述整理成文。"
+                        }
+                    }
+                }
+            },
+            "竹囮村": {
+                description: "位于松阳县新兴镇，因四面遍布毛竹山得名。下辖岗头自然村为国家级传统古村落。",
+                subNodes: {
+                    "村落概况与历史传说": {
+                        description: "竹囮村的地理位置、人口规模、郑氏祠堂的特殊地位及郑淑英爱情传说。",
+                        details: "竹囮村因四面遍布毛竹山得名。郑氏祠堂为松阳县唯一供奉女性祖先的祠堂。郑淑英为明太祖朱元璋四世孙媳妇。",
+                        children: {
+                            "地理位置与建制": "位于松阳县新兴镇，下辖岗头自然村为国家级传统古村落。2024 年与上方官岭村完成合并。",
+                            "人口规模": "全村约 370 余人。",
+                            "郑氏祠堂的特殊地位": "郑氏祠堂为松阳县唯一供奉女性祖先的祠堂，所奉郑淑英为明太祖朱元璋四世孙媳妇。",
+                            "郑淑英爱情传说": "明太祖四世孙沈庄王朱幼?狩猎途经竹囮遇村姑郑淑英，二人一见倾心，后结为夫妻。",
+                            "定陶王令谕": "嘉庆年间定陶王令谕明确指示立祠堂奉祀母太妃神像，宗谱记载祠堂在光绪年间大加整修。"
+                        }
+                    },
+                    "郑氏祠堂建筑": {
+                        description: "始建于清嘉庆年间，距今约两百余年，由定陶王与舅舅郑清等人共同修筑。",
+                        details: "位于村口，与先锋庙（佛）、宝云堂（道）并列，形成松阳独有的祖先—佛—道并排布局。",
+                        children: {
+                            "始建年代": "始建于清嘉庆年间，距今约两百余年。为沈庄王与郑淑英之子定陶王朱诠鑨与舅舅郑清等人共同修筑。",
+                            "建筑特征": "位于村口，与先锋庙（佛）、宝云堂（道）并列。祠堂无封闭院墙，仅设两米开外照壁挡风水外流。",
+                            "内部陈设": "内壁龛彩绘为身穿龙头服饰的郑淑英女性画像，两侧侍女举障扇、执如意。",
+                            "族谱": "原有一本老族谱记载嘉庆年间郑淑英娘娘故事，每隔数代集中编修一次。",
+                            "修缮与维护": "2024 年修缮一次，由外迁郑氏族人集资完成。每年 12 月请戏班在祠堂搭台唱戏三天。"
+                        }
+                    },
+                    "庙宇信仰体系": {
+                        description: "包括先锋庙（主庙）和宝云堂（道教宫观）。",
+                        details: "先锋庙主祀平水大王，配祀李先锋、李大夫两兄弟。宝云堂与郑氏祠堂、先锋庙并列于村口。",
+                        children: {
+                            "先锋庙（主庙）": "主祀神明为平水大王，主要掌管风雨。配祀李先锋、李大夫两兄弟。",
+                            "宝云堂": "道教宫观，与郑氏祠堂、先锋庙并列于村口，构成佛、道、祖先并排的独特布局。"
+                        }
+                    },
+                    "先锋庙会（县级非遗民俗）": {
+                        description: "每年农历三月十五举办，为主神平水大王诞辰祝寿，是竹囮村一年最盛大的集体活动。",
+                        details: "参与人数约 370 余人，2023 年达 600 余人。包括迎神祭祖、舞龙灯、唱戏、做乌饭等活动。",
+                        children: {
+                            "日期与缘起": "每年农历三月十五，为主神平水大王诞辰祝寿，祈求全年风调雨顺、五谷丰登。",
+                            "参与规模": "全村约 370 余人，2023 年参与人数达 600 余人（含外迁返乡者及各地摄影爱好者）。",
+                            "活动场所": "郑氏祠堂、先锋庙、宝云堂、村后山龙脉山岗。",
+                            "完整活动流程": {
+                                description: "以迎神祭祖为核心，依次展开舞龙灯、唱戏、做乌饭等环节。",
+                                details: "完整庙会流程由迎神祭祖起始，随后进行舞龙灯、唱戏和做乌饭，形成一整套集体庆典仪式。",
+                                children: {
+                                    "迎神祭祖": "村民身着红、黄、绿传统服饰，锣鼓、旌旗开路，抬神像轿子列队；从祠堂出发沿山道登上后山龙脉山岗，集体焚香祭拜，鞭炮鼓乐齐鸣；祭拜后换另一条山道绕村返程，全程全村参与，大量在外村民专程返乡。",
+                                    "舞龙灯": "村内会使用十一节龙灯（龙头龙尾 + 九节龙身，红布连接），并穿着具有本地特色的舞龙服饰沿着与迎神队伍一致的路线巡游，巡游途中持续燃放鞭炮，热闹非凡",
+                                    "唱戏": "村里每年12月举办三日敬老还愿戏、中间过道搭木板即成戏台、同时放置座椅、恭请先锋庙佛像观戏，用以年末酬神还年初所愿。剧目含本土非遗松阳高腔与外聘戏班出演的婺剧，二者唱腔各异。",
+                                    "做乌饭": "村民取南烛叶入锅煮烂滤取乌色汁液，以该汁液浸泡糯米着色，随后将浸好的糯米入笼蒸熟，最后搭配瘦肉、豌豆等辅料入锅翻炒，即成清香适口的乌饭。"
+                                }
+                            },
+                            "庙会组织与经费": "资金来自村民自筹、外迁族人及周边祈福民众捐赠。收支明细张贴庙内并同步微信群公开。"
+                        }
+                    },
+                    "其他民俗活动与日常信仰": {
+                        description: "包括除夕与元宵祭拜、平日许愿等日常信仰活动。",
+                        details: "除夕、元宵节均有祭拜仪式。平日常有周边村民前来许愿，尤其是家中学子备考时。",
+                        children: {
+                            "除夕与元宵祭拜": "除夕、元宵节均有祭拜仪式。正月十六村民携带供品集中摆祭，祭祀结束后族人集体聚餐。",
+                            "平日许愿": "平日常有周边村民前来许愿，邻村曾有身体不适者来庙中暂住调养。"
+                        }
+                    },
+                    "竹资源与手工竹编": {
+                        description: "毛竹为本地核心山林资源，包括簸箕编织技艺等传统手工。",
+                        details: "竹囮村因四面遍布毛竹山得名。簸箕编织约半小时完成一件，匠人常年制作。",
+                        children: {
+                            "毛竹资源": "竹囮村因四面遍布毛竹山得名，毛竹为本地核心山林资源。",
+                            "簸箕编织技艺": "约半小时完成一件；采伐、劈分、削刮、编织成型等步骤。匠人每日可编 4 件，现价约 30 元/套。",
+                            "夯土民居现状": "本地已不再新建夯土房屋，仅古村落修缮传统老宅时仍用竹编工具。"
+                        }
+                    },
+                    "村落文旅与媒体传播": {
+                        description: "包括文旅价值、文化礼堂、传承意义等。",
+                        details: "每年庙会吸引各地摄影爱好者、游客前来采风。文化礼堂被中新网报道为浙江乡村文化典型案例。",
+                        children: {
+                            "文旅价值": "每年庙会吸引各地摄影爱好者、游客前来采风，带动古村落旅游。竹林成片、古树参天、溪水潺潺。",
+                            "文化礼堂": "庙会以村级文化礼堂为组织阵地，成为乡村精神文化活动标杆。",
+                            "传承意义": "先锋庙会是竹囮村一年最盛大集体活动，维系宗族乡情、传承山区乡土信仰。"
+                        }
+                    },
+                    "后山古墓": {
+                        description: "后山上有一座古墓，根据古墓所用石料及制作精细程度推断墓主地位显赫。",
+                        details: "墓前山岗即为村民所说的'龙脉'。是否属于郑娘娘之墓已无从考证。",
+                        children: {}
+                    }
+                }
+            }
+        };
+
+        const nodesData = [];
+        const linksData = [];
+        const idToNodeMap = {};
+        let nextNodeId = 0;
+
+        const levelConfigs = [
+            { level: 1, symbolSize: 50, color: '#667eea' },
+            { level: 2, symbolSize: 35, color: '#764ba2' },
+            { level: 3, symbolSize: 25, color: '#f97316' },
+            { level: 4, symbolSize: 20, color: '#10b981' }
+        ];
+
+        function createNode(name, level, parentId, description, details, children) {
+            const nodeId = nextNodeId++;
+            const config = levelConfigs[level - 1] || levelConfigs[levelConfigs.length - 1];
+            
+            const node = {
+                nodeId: nodeId,
+                id: nodeId,
+                name: name,
+                level: level,
+                parentId: parentId,
+                childrenIds: [],
+                symbolSize: config.symbolSize,
+                itemStyle: { color: config.color },
+                data: {
+                    description: description || '',
+                    details: details || '',
+                    children: children || {}
+                }
+            };
+            
+            nodesData.push(node);
+            idToNodeMap[nodeId] = node;
+            
+            return nodeId;
+        }
+
+        function parseChildren(parentNodeId, parentLevel, childrenData) {
+            if (!childrenData || typeof childrenData !== 'object') {
+                return [];
+            }
+            
+            const childrenIds = [];
+            const childNames = Object.keys(childrenData);
+            
+            childNames.forEach(childName => {
+                const childData = childrenData[childName];
+                const childLevel = parentLevel + 1;
+                
+                let description = '';
+                let details = '';
+                let grandchildren = {};
+                
+                if (typeof childData === 'string') {
+                    description = childData;
+                } else if (typeof childData === 'object') {
+                    description = childData.description || '';
+                    details = childData.details || '';
+                    grandchildren = childData.children || {};
+                }
+                
+                const childId = createNode(childName, childLevel, parentNodeId, description, details, grandchildren);
+                childrenIds.push(childId);
+                linksData.push({ source: parentNodeId, target: childId });
+                
+                if (grandchildren && Object.keys(grandchildren).length > 0) {
+                    const grandchildIds = parseChildren(childId, childLevel, grandchildren);
+                    const childNode = idToNodeMap[childId];
+                    if (childNode) {
+                        childNode.childrenIds = grandchildIds;
+                    }
+                }
+            });
+            
+            return childrenIds;
+        }
+
+        Object.keys(knowledgeData).forEach(village => {
+            const villageData = knowledgeData[village];
+            const villageId = createNode(village, 1, null, villageData.description, '', villageData.subNodes);
+            
+            if (villageData.subNodes) {
+                const childrenIds = parseChildren(villageId, 1, villageData.subNodes);
+                const villageNode = idToNodeMap[villageId];
+                if (villageNode) {
+                    villageNode.childrenIds = childrenIds;
+                }
+            }
+        });
+
+        const chart = echarts.init(document.getElementById('chart'));
+        const option = {
+            title: {
+                text: '官岭村与竹囮村知识图谱',
+                left: 'center',
+                top: 10,
+                textStyle: { color: '#333', fontSize: window.innerWidth < 768 ? 14 : 18, fontWeight: 'bold' }
+            },
+            tooltip: {
+                trigger: 'item',
+                formatter: function(params) {
+                    if (params.data) {
+                        return params.data.name;
+                    }
+                    return params.name;
+                }
+            },
+            series: [{
+                type: 'graph',
+                layout: 'force',
+                force: {
+                    repulsion: 80,
+                    gravity: 0.03,
+                    edgeLength: 120,
+                    layoutAnimation: true
+                },
+                data: nodesData,
+                links: linksData,
+                roam: true,
+                label: {
+                    show: true,
+                    formatter: function(params) {
+                        return params.data.name;
+                    },
+                    fontSize: window.innerWidth < 768 ? 9 : 11,
+                    fontWeight: 'bold'
+                },
+                lineStyle: {
+                    color: '#ccc',
+                    width: 1,
+                    opacity: 0.6
+                },
+                itemStyle: {
+                    borderColor: '#fff',
+                    borderWidth: 2,
+                    shadowBlur: 8,
+                    shadowColor: 'rgba(0,0,0,0.15)'
+                },
+                emphasis: {
+                    label: { show: true },
+                    itemStyle: {
+                        borderWidth: 3,
+                        shadowBlur: 12
+                    }
+                }
+            }]
+        };
+
+        chart.setOption(option);
+
+        let currentNodeId = null;
+        let lastSearchNodeId = null;
+
+        chart.on('click', function(params) {
+            // 清除搜索高亮状态（仅清除上次搜索的节点，不影响其他节点的hover状态）
+            if (lastSearchNodeId !== null) {
+                const prevIndex = nodesData.findIndex(n => n.nodeId === lastSearchNodeId);
+                if (prevIndex !== -1) {
+                    chart.dispatchAction({
+                        type: 'downplay',
+                        seriesIndex: 0,
+                        dataIndex: prevIndex
+                    });
+                }
+                lastSearchNodeId = null;
+            }
+            
+            if (params.data) {
+                const node = params.data;
+                currentNodeId = node.nodeId;
+                displayInfo(node);
+            }
+        });
+
+        function generateChildrenButtons(node) {
+            const childrenIds = node.childrenIds || [];
+            if (childrenIds.length === 0) {
+                return '<div style="color: #999; font-size: 12px;">暂无子节点</div>';
+            }
+            return childrenIds.map((childId, idx) => {
+                const childNode = idToNodeMap[childId];
+                if (!childNode) {
+                    return '';
+                }
+                return `<div class="sub-node-item" onclick="jumpToNode(${childNode.nodeId}, event)">${idx + 1}. ${childNode.name} →</div>`;
+            }).join('');
+        }
+
+        function displayInfo(node) {
+            const infoPanel = document.getElementById('info-panel');
+            const backBtn = document.getElementById('back-btn');
+            
+            currentNodeId = node.nodeId;
+            
+            if (node.parentId === null) {
+                backBtn.classList.add('hidden');
+            } else {
+                backBtn.classList.remove('hidden');
+            }
+
+            let html = '';
+
+            if (node.level === 1) {
+                html = `
+                    <div class="card">
+                        <div class="card-title">📍 ${node.name}</div>
+                        <div class="card-content">${node.data.description}</div>
+                        <div class="sub-nodes">
+                            <strong>📚 下属部分：</strong>
+                            ${generateChildrenButtons(node)}
+                        </div>
+                    </div>
+                `;
+            } else if (node.level === 2) {
+                html = `
+                    <div class="card">
+                        <div class="card-title">📘 ${node.name}</div>
+                        <div class="card-content">${node.data.description}</div>
+                        <div class="details">
+                            <strong style="color: #667eea; font-size: 12px;">📄 详细信息：</strong>
+                            <div class="detail-text">${node.data.details || ''}</div>
+                        </div>
+                        <div class="sub-nodes">
+                            <strong>🔍 子项目：</strong>
+                            ${generateChildrenButtons(node)}
+                        </div>
+                    </div>
+                `;
+            } else if (node.level === 3) {
+                html = `
+                    <div class="card">
+                        <div class="card-title">📄 ${node.name}</div>
+                        <div class="details">
+                            <div class="detail-text">${node.data.description}</div>
+                            ${node.data.details ? `<div style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed #e0e0e0;"><strong style="color: #667eea; font-size: 12px;">  详细信息：</strong><div class="detail-text">${node.data.details}</div></div>` : ''}
+                        </div>
+                        <div class="sub-nodes">
+                            <strong>🔍 子项目：</strong>
+                            ${generateChildrenButtons(node)}
+                        </div>
+                    </div>
+                `;
+            } else if (node.level === 4) {
+                html = `
+                    <div class="card">
+                        <div class="card-title">📝 ${node.name}</div>
+                        <div class="details">
+                            <div class="detail-text">${node.data.description}</div>
+                            ${node.data.details ? `<div style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed #e0e0e0;"><strong style="color: #667eea; font-size: 12px;">📝 详细信息：</strong><div class="detail-text">${node.data.details}</div></div>` : ''}
+                        </div>
+                        <div class="sub-nodes">
+                            <strong>🔍 子项目：</strong>
+                            ${generateChildrenButtons(node)}
+                        </div>
+                    </div>
+                `;
+            }
+
+            infoPanel.innerHTML = html;
+        }
+
+        window.jumpToNode = function(nodeId, event) {
+            event.stopPropagation();
+            const node = idToNodeMap[nodeId];
+            if (node) {
+                currentNodeId = nodeId;
+                displayInfo(node);
+            }
+        };
+
+        window.goBack = function() {
+            if (currentNodeId !== null) {
+                const currentNode = idToNodeMap[currentNodeId];
+                if (currentNode && currentNode.parentId !== null) {
+                    const parentNode = idToNodeMap[currentNode.parentId];
+                    if (parentNode) {
+                        displayInfo(parentNode);
+                    }
+                }
+            }
+        };
+
+        // ===============================
+        // 搜索定位功能模块
+        // ===============================
+        
+        /**
+         * 获取节点的层级路径
+         * 从根节点到当前节点的路径，用 > 连接
+         * 添加循环检测，防止parentId循环引用导致无限循环
+         */
+        function getNodePath(node) {
+            const path = [];
+            const visited = new Set();
+            let current = node;
+            let depth = 0;
+            const maxDepth = 20;
+            
+            while (current && depth < maxDepth) {
+                // 循环检测：如果已访问过该节点，说明存在循环引用
+                if (visited.has(current.nodeId)) {
+                    break;
+                }
+                visited.add(current.nodeId);
+                
+                path.unshift(current.name);
+                current = current.parentId !== null ? idToNodeMap[current.parentId] : null;
+                depth++;
+            }
+            
+            return path.join(' > ');
+        }
+        
+        /**
+         * 搜索节点函数
+         * 搜索范围：节点名称、description、details
+         * 排序规则：名称完全匹配 > 名称包含 > description包含 > details包含
+         */
+        window.searchNode = function() {
+            const searchInput = document.getElementById('search-input');
+            const searchResults = document.getElementById('search-results');
+            const keyword = searchInput.value.trim();
+            
+            // 处理空搜索
+            if (!keyword) {
+                searchResults.innerHTML = '<div class="search-status">请输入关键词</div>';
+                return;
+            }
+            
+            const results = [];
+            
+            // 遍历所有节点进行搜索
+            Object.values(idToNodeMap).forEach(node => {
+                const name = node.name || '';
+                const description = node.data.description || '';
+                const details = node.data.details || '';
+                
+                let matchType = 0;
+                
+                // 第一优先：节点名称完全等于关键词
+                if (name === keyword) {
+                    matchType = 1;
+                }
+                // 第二优先：节点名称包含关键词
+                else if (name.includes(keyword)) {
+                    matchType = 2;
+                }
+                // 第三优先：description包含关键词
+                else if (description.includes(keyword)) {
+                    matchType = 3;
+                }
+                // 第四优先：details包含关键词
+                else if (details.includes(keyword)) {
+                    matchType = 4;
+                }
+                
+                if (matchType > 0) {
+                    const path = getNodePath(node);
+                    results.push({
+                        nodeId: node.nodeId,
+                        name: name,
+                        matchType: matchType,
+                        highlightText: getHighlightText(name, keyword),
+                        path: path,
+                        level: node.level
+                    });
+                }
+            });
+            
+            // 按匹配优先级排序
+            results.sort((a, b) => a.matchType - b.matchType);
+            
+            // 显示搜索结果
+            if (results.length === 0) {
+                searchResults.innerHTML = '<div class="search-status">未找到相关节点</div>';
+            } else {
+                let html = `<div class="search-status">找到 ${results.length} 个相关节点</div>`;
+                results.forEach((result, index) => {
+                    html += `<div class="search-result-item" onclick="locateSearchResult(${result.nodeId}, event)">
+                        <div style="font-weight: bold; margin-bottom: 2px;">${index + 1}. ${result.highlightText}</div>
+                        <div style="font-size: 10px; color: #999;">${result.path}</div>
+                    </div>`;
+                });
+                searchResults.innerHTML = html;
+            }
+        };
+        
+        /**
+         * 转义正则特殊字符
+         * 防止用户输入的关键词中包含正则特殊字符导致解析错误
+         */
+        function escapeRegexSpecialChars(str) {
+            if (!str) return str;
+            return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        }
+        
+        /**
+         * 生成高亮文本
+         * 将匹配的关键词用高亮标签包裹
+         */
+        function getHighlightText(text, keyword) {
+            if (!text || !keyword) return text;
+            const escapedKeyword = escapeRegexSpecialChars(keyword);
+            const regex = new RegExp(`(${escapedKeyword})`, 'g');
+            return text.replace(regex, '<span class="search-result-highlight">$1</span>');
+        }
+        
+        /**
+         * 定位搜索结果
+         * 点击搜索结果后执行：显示详情 + 高亮图谱节点
+         */
+        window.locateSearchResult = function(nodeId, event) {
+            event.stopPropagation();
+            
+            const node = idToNodeMap[nodeId];
+            if (!node) {
+                return;
+            }
+            
+            // 1. 显示节点详情
+            currentNodeId = nodeId;
+            displayInfo(node);
+            
+            // 2. 高亮图谱中的节点
+            highlightSearchNode(nodeId);
+        };
+        
+        /**
+         * 高亮搜索节点
+         * 使用ECharts dispatchAction实现高亮效果
+         */
+        function highlightSearchNode(nodeId) {
+            // 先取消之前的搜索高亮
+            if (lastSearchNodeId !== null) {
+                const prevIndex = nodesData.findIndex(n => n.nodeId === lastSearchNodeId);
+                if (prevIndex !== -1) {
+                    chart.dispatchAction({
+                        type: 'downplay',
+                        seriesIndex: 0,
+                        dataIndex: prevIndex
+                    });
+                }
+            }
+            
+            // 记录当前搜索高亮的节点ID
+            lastSearchNodeId = nodeId;
+            
+            // 高亮目标节点（添加防御性检查，防止dataIndex为-1）
+            const targetIndex = nodesData.findIndex(n => n.nodeId === nodeId);
+            if (targetIndex !== -1) {
+                chart.dispatchAction({
+                    type: 'highlight',
+                    seriesIndex: 0,
+                    dataIndex: targetIndex
+                });
+            }
+        }
+        
+        // 绑定回车键搜索
+        document.getElementById('search-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                searchNode();
+            }
+        });
+        
+        // 绑定input事件，清空输入时清除搜索结果
+        document.getElementById('search-input').addEventListener('input', function(e) {
+            const searchResults = document.getElementById('search-results');
+            if (!e.target.value.trim()) {
+                searchResults.innerHTML = '';
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            chart.resize();
+        });
+    </script>
+</body>
+</html>
